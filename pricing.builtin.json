@@ -1,0 +1,358 @@
+{
+  "_meta": {
+    "version": "1.0.0",
+    "updated_at": "2026-11-28",
+    "currency": "USD",
+    "note": "内置离线按量参考单价（USD/token），无 TokenTracker 缓存或断网时自动回退使用；订阅制套餐（如 ChatGPT Plus/Pro）仅供参考，不代表实际扣费。"
+  },
+  "gpt-4o": {
+    "input_cost_per_token": 2.5e-6,
+    "output_cost_per_token": 1.0e-5,
+    "cache_read_input_token_cost": 1.25e-6,
+    "cache_creation_input_token_cost": 2.5e-6,
+    "estimated": false
+  },
+  "gpt-4o-mini": {
+    "input_cost_per_token": 1.5e-7,
+    "output_cost_per_token": 6.0e-7,
+    "cache_read_input_token_cost": 7.5e-8,
+    "cache_creation_input_token_cost": 1.5e-7,
+    "estimated": false
+  },
+  "gpt-4.1": {
+    "input_cost_per_token": 2.0e-6,
+    "output_cost_per_token": 8.0e-6,
+    "cache_read_input_token_cost": 5.0e-7,
+    "cache_creation_input_token_cost": 2.0e-6,
+    "estimated": false
+  },
+  "gpt-4.1-mini": {
+    "input_cost_per_token": 4.0e-7,
+    "output_cost_per_token": 1.6e-6,
+    "cache_read_input_token_cost": 1.0e-7,
+    "cache_creation_input_token_cost": 4.0e-7,
+    "estimated": false
+  },
+  "gpt-4.1-nano": {
+    "input_cost_per_token": 1.0e-7,
+    "output_cost_per_token": 4.0e-7,
+    "cache_read_input_token_cost": 2.5e-8,
+    "cache_creation_input_token_cost": 1.0e-7,
+    "estimated": false
+  },
+  "o3": {
+    "input_cost_per_token": 2.0e-6,
+    "output_cost_per_token": 8.0e-6,
+    "cache_read_input_token_cost": 5.0e-7,
+    "cache_creation_input_token_cost": 2.0e-6,
+    "estimated": false
+  },
+  "o3-mini": {
+    "input_cost_per_token": 1.1e-6,
+    "output_cost_per_token": 4.4e-6,
+    "cache_read_input_token_cost": 5.5e-7,
+    "cache_creation_input_token_cost": 1.1e-6,
+    "estimated": false
+  },
+  "o4-mini": {
+    "input_cost_per_token": 1.1e-6,
+    "output_cost_per_token": 4.4e-6,
+    "cache_read_input_token_cost": 2.75e-7,
+    "cache_creation_input_token_cost": 1.1e-6,
+    "estimated": false
+  },
+  "gpt-5": {
+    "input_cost_per_token": 1.25e-6,
+    "output_cost_per_token": 1.0e-5,
+    "cache_read_input_token_cost": 1.25e-7,
+    "cache_creation_input_token_cost": 1.25e-6,
+    "estimated": false
+  },
+  "gpt-5-mini": {
+    "input_cost_per_token": 2.5e-7,
+    "output_cost_per_token": 2.0e-6,
+    "cache_read_input_token_cost": 2.5e-8,
+    "cache_creation_input_token_cost": 2.5e-7,
+    "estimated": false
+  },
+  "gpt-5-nano": {
+    "input_cost_per_token": 5.0e-8,
+    "output_cost_per_token": 4.0e-7,
+    "cache_read_input_token_cost": 5.0e-9,
+    "cache_creation_input_token_cost": 5.0e-8,
+    "estimated": false
+  },
+  "gpt-5-codex": {
+    "input_cost_per_token": 1.25e-6,
+    "output_cost_per_token": 1.0e-5,
+    "cache_read_input_token_cost": 1.25e-7,
+    "cache_creation_input_token_cost": 1.25e-6,
+    "estimated": false
+  },
+  "gpt-5.1-codex": {
+    "input_cost_per_token": 1.25e-6,
+    "output_cost_per_token": 1.0e-5,
+    "cache_read_input_token_cost": 1.25e-7,
+    "cache_creation_input_token_cost": 1.25e-6,
+    "estimated": false
+  },
+  "gpt-5.2-codex": {
+    "input_cost_per_token": 1.75e-6,
+    "output_cost_per_token": 1.4e-5,
+    "cache_read_input_token_cost": 1.75e-7,
+    "cache_creation_input_token_cost": 1.75e-6,
+    "estimated": false
+  },
+  "gpt-5.3-codex": {
+    "input_cost_per_token": 1.75e-6,
+    "output_cost_per_token": 1.4e-5,
+    "cache_read_input_token_cost": 1.75e-7,
+    "cache_creation_input_token_cost": 1.75e-6,
+    "estimated": false
+  },
+  "gpt-5.4": {
+    "input_cost_per_token": 2.5e-6,
+    "output_cost_per_token": 1.5e-5,
+    "cache_read_input_token_cost": 2.5e-7,
+    "cache_creation_input_token_cost": 2.5e-6,
+    "estimated": false
+  },
+  "gpt-5.4-codex": {
+    "input_cost_per_token": 2.5e-6,
+    "output_cost_per_token": 1.5e-5,
+    "cache_read_input_token_cost": 2.5e-7,
+    "cache_creation_input_token_cost": 2.5e-6,
+    "estimated": false
+  },
+  "gpt-5.5": {
+    "input_cost_per_token": 2.5e-6,
+    "output_cost_per_token": 1.5e-5,
+    "cache_read_input_token_cost": 2.5e-7,
+    "cache_creation_input_token_cost": 2.5e-6,
+    "estimated": true
+  },
+  "gpt-5.6": {
+    "input_cost_per_token": 2.5e-6,
+    "output_cost_per_token": 1.5e-5,
+    "cache_read_input_token_cost": 2.5e-7,
+    "cache_creation_input_token_cost": 2.5e-6,
+    "estimated": true
+  },
+  "gpt-6": {
+    "input_cost_per_token": 3.0e-6,
+    "output_cost_per_token": 1.5e-5,
+    "cache_read_input_token_cost": 3.0e-7,
+    "cache_creation_input_token_cost": 3.0e-6,
+    "estimated": true
+  },
+  "gpt-6.2": {
+    "input_cost_per_token": 3.0e-6,
+    "output_cost_per_token": 1.5e-5,
+    "cache_read_input_token_cost": 3.0e-7,
+    "cache_creation_input_token_cost": 3.0e-6,
+    "estimated": true
+  },
+  "codex-auto-review": {
+    "input_cost_per_token": 1.5e-6,
+    "output_cost_per_token": 8.0e-6,
+    "cache_read_input_token_cost": 1.5e-7,
+    "cache_creation_input_token_cost": 1.8e-6,
+    "estimated": true
+  },
+  "gemini-2.0-flash": {
+    "input_cost_per_token": 1.0e-7,
+    "output_cost_per_token": 4.0e-7,
+    "cache_read_input_token_cost": 2.5e-8,
+    "cache_creation_input_token_cost": 1.0e-7,
+    "estimated": false
+  },
+  "gemini-2.5-flash": {
+    "input_cost_per_token": 3.0e-7,
+    "output_cost_per_token": 2.5e-6,
+    "cache_read_input_token_cost": 7.5e-8,
+    "cache_creation_input_token_cost": 3.0e-7,
+    "estimated": false
+  },
+  "gemini-2.5-pro": {
+    "input_cost_per_token": 1.25e-6,
+    "output_cost_per_token": 1.0e-5,
+    "cache_read_input_token_cost": 3.125e-7,
+    "cache_creation_input_token_cost": 1.25e-6,
+    "estimated": false
+  },
+  "gemini-3-flash": {
+    "input_cost_per_token": 3.0e-7,
+    "output_cost_per_token": 2.5e-6,
+    "cache_read_input_token_cost": 7.5e-8,
+    "cache_creation_input_token_cost": 3.0e-7,
+    "estimated": true
+  },
+  "gemini-3-pro": {
+    "input_cost_per_token": 1.25e-6,
+    "output_cost_per_token": 1.0e-5,
+    "cache_read_input_token_cost": 1.25e-7,
+    "cache_creation_input_token_cost": 1.5e-6,
+    "estimated": true
+  },
+  "gemini-3.5-pro": {
+    "input_cost_per_token": 1.25e-6,
+    "output_cost_per_token": 1.0e-5,
+    "cache_read_input_token_cost": 1.25e-7,
+    "cache_creation_input_token_cost": 1.5e-6,
+    "estimated": true
+  },
+  "gemini-4-neon-xhigh": {
+    "input_cost_per_token": 2.0e-6,
+    "output_cost_per_token": 1.2e-5,
+    "cache_read_input_token_cost": 2.0e-7,
+    "cache_creation_input_token_cost": 2.5e-6,
+    "estimated": true
+  },
+  "gemini-4-neon": {
+    "input_cost_per_token": 1.5e-6,
+    "output_cost_per_token": 1.0e-5,
+    "cache_read_input_token_cost": 1.5e-7,
+    "cache_creation_input_token_cost": 2.0e-6,
+    "estimated": true
+  },
+  "gemini-4-hydrogen": {
+    "input_cost_per_token": 1.25e-6,
+    "output_cost_per_token": 1.0e-5,
+    "cache_read_input_token_cost": 1.25e-7,
+    "cache_creation_input_token_cost": 1.5e-6,
+    "estimated": true
+  },
+  "claude-3-5-sonnet-20241022": {
+    "input_cost_per_token": 3.0e-6,
+    "output_cost_per_token": 1.5e-5,
+    "cache_read_input_token_cost": 3.0e-7,
+    "cache_creation_input_token_cost": 3.75e-6,
+    "estimated": false
+  },
+  "claude-3-5-haiku-20241022": {
+    "input_cost_per_token": 8.0e-7,
+    "output_cost_per_token": 4.0e-6,
+    "cache_read_input_token_cost": 8.0e-8,
+    "cache_creation_input_token_cost": 1.0e-6,
+    "estimated": false
+  },
+  "claude-3-7-sonnet-20250219": {
+    "input_cost_per_token": 3.0e-6,
+    "output_cost_per_token": 1.5e-5,
+    "cache_read_input_token_cost": 3.0e-7,
+    "cache_creation_input_token_cost": 3.75e-6,
+    "estimated": false
+  },
+  "claude-sonnet-4": {
+    "input_cost_per_token": 3.0e-6,
+    "output_cost_per_token": 1.5e-5,
+    "cache_read_input_token_cost": 3.0e-7,
+    "cache_creation_input_token_cost": 3.75e-6,
+    "estimated": false
+  },
+  "claude-opus-4": {
+    "input_cost_per_token": 1.5e-5,
+    "output_cost_per_token": 7.5e-5,
+    "cache_read_input_token_cost": 1.5e-6,
+    "cache_creation_input_token_cost": 1.875e-5,
+    "estimated": false
+  },
+  "claude-sonnet-4-5": {
+    "input_cost_per_token": 3.0e-6,
+    "output_cost_per_token": 1.5e-5,
+    "cache_read_input_token_cost": 3.0e-7,
+    "cache_creation_input_token_cost": 3.75e-6,
+    "estimated": false
+  },
+  "claude-opus-4-5": {
+    "input_cost_per_token": 1.5e-5,
+    "output_cost_per_token": 7.5e-5,
+    "cache_read_input_token_cost": 1.5e-6,
+    "cache_creation_input_token_cost": 1.875e-5,
+    "estimated": false
+  },
+  "claude-haiku-4-5": {
+    "input_cost_per_token": 1.0e-6,
+    "output_cost_per_token": 5.0e-6,
+    "cache_read_input_token_cost": 1.0e-7,
+    "cache_creation_input_token_cost": 1.25e-6,
+    "estimated": false
+  },
+  "deepseek-chat": {
+    "input_cost_per_token": 2.7e-7,
+    "output_cost_per_token": 1.1e-6,
+    "cache_read_input_token_cost": 7.0e-8,
+    "cache_creation_input_token_cost": 2.7e-7,
+    "estimated": false
+  },
+  "deepseek-v3": {
+    "input_cost_per_token": 2.7e-7,
+    "output_cost_per_token": 1.1e-6,
+    "cache_read_input_token_cost": 7.0e-8,
+    "cache_creation_input_token_cost": 2.7e-7,
+    "estimated": false
+  },
+  "deepseek-v4": {
+    "input_cost_per_token": 2.8e-7,
+    "output_cost_per_token": 1.1e-6,
+    "cache_read_input_token_cost": 7.0e-8,
+    "cache_creation_input_token_cost": 2.8e-7,
+    "estimated": true
+  },
+  "deepseek-reasoner": {
+    "input_cost_per_token": 5.5e-7,
+    "output_cost_per_token": 2.19e-6,
+    "cache_read_input_token_cost": 1.4e-7,
+    "cache_creation_input_token_cost": 5.5e-7,
+    "estimated": false
+  },
+  "deepseek-r1": {
+    "input_cost_per_token": 5.5e-7,
+    "output_cost_per_token": 2.19e-6,
+    "cache_read_input_token_cost": 1.4e-7,
+    "cache_creation_input_token_cost": 5.5e-7,
+    "estimated": false
+  },
+  "qwen-max": {
+    "input_cost_per_token": 1.6e-6,
+    "output_cost_per_token": 6.4e-6,
+    "cache_read_input_token_cost": 4.0e-7,
+    "cache_creation_input_token_cost": 1.6e-6,
+    "estimated": true
+  },
+  "qwen-plus": {
+    "input_cost_per_token": 4.0e-7,
+    "output_cost_per_token": 1.2e-6,
+    "cache_read_input_token_cost": 1.0e-7,
+    "cache_creation_input_token_cost": 4.0e-7,
+    "estimated": true
+  },
+  "qwen3-coder-plus": {
+    "input_cost_per_token": 1.0e-6,
+    "output_cost_per_token": 5.0e-6,
+    "cache_read_input_token_cost": 2.0e-7,
+    "cache_creation_input_token_cost": 1.0e-6,
+    "estimated": true
+  },
+  "glm-4-plus": {
+    "input_cost_per_token": 7.0e-7,
+    "output_cost_per_token": 7.0e-7,
+    "cache_read_input_token_cost": 1.4e-7,
+    "cache_creation_input_token_cost": 7.0e-7,
+    "estimated": true
+  },
+  "glm-4.5": {
+    "input_cost_per_token": 6.0e-7,
+    "output_cost_per_token": 2.2e-6,
+    "cache_read_input_token_cost": 1.1e-7,
+    "cache_creation_input_token_cost": 6.0e-7,
+    "estimated": true
+  },
+  "kimi-k2": {
+    "input_cost_per_token": 6.0e-7,
+    "output_cost_per_token": 2.5e-6,
+    "cache_read_input_token_cost": 1.5e-7,
+    "cache_creation_input_token_cost": 6.0e-7,
+    "estimated": true
+  }
+}

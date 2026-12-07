@@ -1,0 +1,10 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+psutil>=6.1.0
+httpx[socks]>=0.28.0
+pystray>=0.19.5
+pyobjc-framework-Cocoa>=10.0; sys_platform == "darwin"
+Pillow>=11.0.0
+PyYAML>=6.0.2
+pydantic>=2.10.0
+pytest>=8.3.0

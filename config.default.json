@@ -1,0 +1,170 @@
+{
+  "network_mode": "overseas_proxy",
+  "server": {
+    "host": "127.0.0.1",
+    "port": 17890
+  },
+  "intervals": {
+    "process_poll_sec": 2,
+    "token_poll_sec": 15,
+    "probe_interval_sec": 60,
+    "msix_audit_interval_sec": 180
+  },
+  "retention_days": 30,
+  "apps": [
+    {
+      "id": "chatgpt_codex",
+      "name": "ChatGPT / Codex",
+      "category": "ai",
+      "color": "#10b981",
+      "process_names": [
+        "ChatGPT.exe",
+        "codex.exe",
+        "codex-code-mode-host.exe",
+        "codex-computer-use-swift.exe"
+      ],
+      "msix_package": "OpenAI.Codex_2p2nqsd0c76g0",
+      "msix_app_id": "App",
+      "support_level": "verified_full",
+      "builtin": true
+    },
+    {
+      "id": "antigravity",
+      "name": "反重力 (Antigravity)",
+      "category": "ai",
+      "color": "#6366f1",
+      "process_names": [
+        "Antigravity.exe",
+        "language_server.exe",
+        "language_server_windows_x64.exe",
+        "language_server_macos_arm64",
+        "language_server_macos_x64",
+        "agy.exe"
+      ],
+      "msix_package": null,
+      "msix_app_id": null,
+      "support_level": "verified_full",
+      "builtin": true
+    }
+  ],
+  "proxy_daemons": [
+    {
+      "name": "FlClash",
+      "process_names": ["FlClashCore.exe", "FlClash.exe"],
+      "default_ports": [7890]
+    },
+    {
+      "name": "Clash Verge",
+      "process_names": ["verge-mihomo.exe", "clash-verge.exe"],
+      "default_ports": [7897, 7892]
+    },
+    {
+      "name": "v2rayN / Xray / sing-box",
+      "process_names": ["v2ray.exe", "xray.exe", "sing-box.exe", "mihomo.exe", "clash-meta"],
+      "default_ports": [10808, 10809, 7890]
+    }
+  ],
+  "mihomo": {
+    "auto_discover": true,
+    "controller_url": "",
+    "secret": ""
+  },
+  "probes": {
+    "endpoints": [
+      {
+        "id": "openai_auth",
+        "name": "OpenAI Auth (登录换Token)",
+        "url": "https://auth.openai.com/oauth/token",
+        "expected_statuses": [200, 400, 401, 403, 405]
+      },
+      {
+        "id": "chatgpt_web",
+        "name": "ChatGPT",
+        "url": "https://chatgpt.com",
+        "expected_statuses": [200, 301, 302, 403]
+      },
+      {
+        "id": "openai_api",
+        "name": "OpenAI API",
+        "url": "https://api.openai.com/v1/models",
+        "expected_statuses": [200, 401, 403]
+      },
+      {
+        "id": "google_gemini",
+        "name": "Google Gemini API",
+        "url": "https://generativelanguage.googleapis.com",
+        "expected_statuses": [200, 301, 302, 400, 401, 403, 404]
+      }
+    ],
+    "relay_endpoints": [],
+    "timeout_sec": 8
+  },
+  "alerts": {
+    "enable_tray_notifications": true,
+    "enable_codex_quota_tray_notifications": false,
+    "cooldown_sec": 900,
+    "restricted_countries": ["CN", "HK", "MO", "RU", "BY", "KP", "IR", "SY", "CU"],
+    "daily_token_threshold": 20000000,
+    "daily_cost_threshold_usd": 20.0,
+    "alert_on_exit_ip_change": true,
+    "alert_on_multi_proxy": true
+  },
+  "privacy": {
+    "enable_peb_env_scan": true,
+    "privacy_mode_default": false
+  },
+  "display": {
+    "timezone": "Asia/Shanghai",
+    "usd_to_cny_rate": 7.25,
+    "show_cny": true,
+    "onboarding_completed": false
+  },
+  "projects": {
+    "scan_roots": [],
+    "active_window_days": 14,
+    "max_scan_depth": 3
+  },
+  "tokens": {
+    "include_tokentracker": true,
+    "codex_home": "~/.codex",
+    "antigravity_home": "~/.gemini/antigravity",
+    "tokentracker_home": "~/.tokentracker",
+    "pricing_overrides": {
+      "gemini-4-neon-xhigh": {
+        "input_cost_per_token": 2.0e-6,
+        "output_cost_per_token": 1.2e-5,
+        "cache_read_input_token_cost": 2.0e-7,
+        "cache_creation_input_token_cost": 2.5e-6,
+        "estimated": true
+      },
+      "gemini-4-neon": {
+        "input_cost_per_token": 1.5e-6,
+        "output_cost_per_token": 1.0e-5,
+        "cache_read_input_token_cost": 1.5e-7,
+        "cache_creation_input_token_cost": 2.0e-6,
+        "estimated": true
+      },
+      "gemini-4-hydrogen": {
+        "input_cost_per_token": 1.25e-6,
+        "output_cost_per_token": 1.0e-5,
+        "cache_read_input_token_cost": 1.25e-7,
+        "cache_creation_input_token_cost": 1.5e-6,
+        "estimated": true
+      },
+      "codex-auto-review": {
+        "input_cost_per_token": 1.5e-6,
+        "output_cost_per_token": 8.0e-6,
+        "cache_read_input_token_cost": 1.5e-7,
+        "cache_creation_input_token_cost": 1.8e-6,
+        "estimated": true
+      },
+      "gemini-3-pro": {
+        "input_cost_per_token": 1.25e-6,
+        "output_cost_per_token": 1.0e-5,
+        "cache_read_input_token_cost": 1.25e-7,
+        "cache_creation_input_token_cost": 1.5e-6,
+        "estimated": true
+      }
+    }
+  }
+}

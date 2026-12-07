@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Net &amp; Token Monitor</title>
+  <link rel="stylesheet" href="/static/styles.css?v=12" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Global Status Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span id="global-status-dot" class="status-dot healthy" aria-hidden="true"></span>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>AI Net &amp; Token Monitor</h1>
+            <span id="app-version-badge" class="badge badge-muted mono">v1.0.0</span>
+          </div>
+          <div class="subtitle">本机只读网络排障 · 代理审计 · Token 用量与费用估算（北京时间）</div>
+        </div>
+      </div>
+
+      <div class="topbar-metrics">
+        <div class="metric-pill">
+          <span class="label">网络模式</span>
+          <span id="top-network-mode" class="val">海外代理</span>
+        </div>
+        <div class="metric-pill">
+          <span class="label">主代理 / TUN</span>
+          <span id="top-proxy" class="val mono">--</span>
+        </div>
+        <div class="metric-pill">
+          <span class="label">公网出口 IP</span>
+          <span id="top-exit-ip" class="val mono">探测中...</span>
+        </div>
+        <div class="metric-pill">
+          <span class="label">今日 Token</span>
+          <span id="top-today-tokens" class="val mono">--</span>
+        </div>
+        <div class="metric-pill">
+          <span class="label">今日参考费用</span>
+          <span id="top-today-cost" class="val mono">--</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="ws-badge" class="badge badge-muted" title="浏览器与本机监控服务之间的推送连接状态，与外网连通性无关">连接中</span>
+        <button id="btn-privacy-mode" class="btn btn-outline btn-sm" title="隐藏公网 IP 后两段与会话标题，方便截图发群求助">隐私模式: 关</button>
+        <button id="btn-export-diag" class="btn btn-outline btn-sm" title="下载已自动抹除用户名、IP、Key 与代理密码的 Markdown 排障报告">导出脱敏报告</button>
+        <button id="btn-probe-now" class="btn btn-primary btn-sm" title="立即重新探测出口 IP、AI 端点与只读代理状态">立即探测</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist" aria-label="主要页面">
+      <button id="tabbtn-overview" class="tab active" role="tab" aria-selected="true" aria-controls="tab-overview" tabindex="0" data-tab="overview">总览</button>
+      <button id="tabbtn-network" class="tab" role="tab" aria-selected="false" aria-controls="tab-network" tabindex="-1" data-tab="network">网络详情</button>
+      <button id="tabbtn-tokens" class="tab" role="tab" aria-selected="false" aria-controls="tab-tokens" tabindex="-1" data-tab="tokens">Token 与费用</button>
+      <button id="tabbtn-projects" class="tab" role="tab" aria-selected="false" aria-controls="tab-projects" tabindex="-1" data-tab="projects">项目追踪</button>
+      <button id="tabbtn-history" class="tab" role="tab" aria-selected="false" aria-controls="tab-history" tabindex="-1" data-tab="history">历史与告警</button>
+      <button id="tabbtn-settings" class="tab" role="tab" aria-selected="false" aria-controls="tab-settings" tabindex="-1" data-tab="settings">设置</button>
+    </nav>
+
+    <!-- Local service link (browser ↔ local monitor), independent from internet status -->
+    <div id="local-link-banner" class="strip strip-crit hidden" role="status">
+      <strong>与本地监控服务断开</strong>
+      <span>页面保留上次记录，恢复与本地服务的连接后会自动刷新。</span>
+    </div>
+
+    <!-- Offline History Mode Banner -->
+    <section id="offline-banner" class="strip strip-warn hidden">
+      <strong>离线历史模式</strong>
+      <span>外网探测通道当前均不可达；本机 30 天 Token 历史、费用估算与 CSV 导出仍可使用。</span>
+    </section>
+
+    <!-- TAB 1: OVERVIEW -->
+    <main id="tab-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tabbtn-overview">
+      <!-- Network conclusion -->
+      <section id="overview-network-summary" class="net-summary tone-pending" aria-labelledby="net-summary-title">
+        <div class="net-summary-head">
+          <span id="net-summary-icon" class="net-icon" aria-hidden="true">…</span>
+          <div class="net-summary-main">
+            <div class="net-summary-kicker">网络结论</div>
+            <h2 id="net-summary-title" aria-live="polite">探测中</h2>
+            <div id="net-summary-meta" class="net-summary-meta">首次探测尚未完成，暂不判断网络状态</div>
+          </div>
+          <div class="net-summary-actions">
+            <span id="net-summary-flags" class="net-summary-flags"></span>
+            <button id="btn-open-network-details" type="button" class="btn btn-outline btn-sm" aria-controls="tab-network">完整排查</button>
+          </div>
+        </div>
+        <div id="net-summary-body" class="net-summary-body hidden"></div>
+      </section>
+
+      <!-- Three quota cells: Codex + Antigravity Gemini + Antigravity Claude/GPT -->
+      <section id="overview-quota-grid" class="quota-grid" aria-label="订阅额度">
+        <section id="codex-quota-panel" class="quota-card" aria-labelledby="codex-quota-title">
+          <div class="quota-card-head">
+            <h2 id="codex-quota-title">Codex 订阅额度</h2>
+            <button id="btn-refresh-codex-quota" type="button" class="btn btn-outline btn-xs">立即刷新</button>
+          </div>
+          <div id="codex-quota-content" class="quota-card-body" aria-live="polite">
+            <p class="muted small">正在读取额度记录…</p>
+          </div>
+        </section>
+
+        <section id="antigravity-quota-panel" class="quota-agy" aria-labelledby="antigravity-quota-title">
+          <h2 id="antigravity-quota-title" class="sr-only">反重力订阅额度（每 5 分钟自动读取）</h2>
+          <div id="antigravity-quota-content" class="quota-agy-grid" aria-live="polite">
+            <article class="quota-card"><div class="quota-card-head"><h3>反重力 · Gemini 模型</h3></div><p class="muted small">正在读取反重力额度…</p></article>
+            <article class="quota-card"><div class="quota-card-head"><h3>反重力 · Claude / GPT 模型</h3></div><p class="muted small">正在读取反重力额度…</p></article>
+          </div>
+        </section>
+      </section>
+
+      <section id="gemini-web-panel" class="gemini-web-panel" aria-labelledby="gemini-web-title">
+        <div class="gemini-web-heading">
+          <h2 id="gemini-web-title">Gemini 网页版</h2>
+          <div id="gemini-web-updated" class="muted small">等待首次探测</div>
+        </div>
+        <div id="gemini-web-routes" class="gemini-web-routes" aria-live="polite"></div>
+        <a class="btn btn-outline btn-sm" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">打开 Gemini</a>
+      </section>
+
+      <!-- First-Run 2-Step Onboarding Card -->
+      <section id="onboarding-card" class="onboarding-card hidden">
+        <div class="onboarding-head">
+          <div>
+            <h2>欢迎使用 AI Net &amp; Token Monitor（两步快速确认）</h2>
+            <div class="muted small">选择你日常连接 AI 编程工具的方式，随时可在「设置」中切换。</div>
+          </div>
+          <span class="badge badge-ok">100% 本地只读 · 零遥测</span>
+        </div>
+        <div class="onboarding-modes">
+          <label class="mode-option">
+            <input type="radio" name="onboard-mode" value="overseas_proxy" checked />
+            <div>
+              <strong>海外代理模式（默认推荐）</strong>
+              <div class="muted small">使用 Clash / FlClash / v2rayN / TUN 等访问 ChatGPT、Codex、Antigravity 官方服务；监控出口风控地区、MSIX 注册表漂移与海外端点连通性。</div>
+            </div>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="onboard-mode" value="domestic_relay" />
+            <div>
+              <strong>国内直连 / 中转模式</strong>
+              <div class="muted small">使用合规国内中转站或国产模型兼容 API；不会对大陆出口 IP 或海外官网超时误报，自动探测本机配置的 Base URL 连通性。</div>
+            </div>
+          </label>
+        </div>
+        <div class="onboarding-foot">
+          <div class="muted small">隐私承诺：不上传聊天内容、代码、API Key 或登录令牌；首版排障保持完全只读，绝不自动改写你的系统代理或外部注册表。</div>
+          <div class="panel-actions">
+            <button id="btn-onboard-dismiss" class="btn btn-outline btn-sm">稍后再说</button>
+            <button id="btn-onboard-save" class="btn btn-primary btn-sm">确认模式并开始使用</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active alerts -->
+      <section class="overview-alerts" aria-labelledby="overview-alerts-title">
+        <div class="section-title-row">
+          <h2 id="overview-alerts-title">最近告警</h2>
+          <button type="button" class="link-btn" data-goto-tab="history">查看历史与告警</button>
+        </div>
+        <section id="alert-banner" class="alert-banner hidden"></section>
+        <p id="overview-alerts-empty" class="muted small">暂无告警记录。</p>
+      </section>
+
+      <!-- Ongoing Projects Quick Strip -->
+      <section id="overview-projects-section" class="overview-projects" aria-labelledby="overview-projects-title">
+        <div class="section-title-row">
+          <div class="overview-projects-head">
+            <h2 id="overview-projects-title">正在执行的项目</h2>
+            <span id="overview-projects-counts" class="muted small"></span>
+          </div>
+          <button type="button" class="link-btn" data-goto-tab="projects">进入项目追踪 / 简历导出 →</button>
+        </div>
+        <div id="overview-projects-grid" class="overview-projects-grid"></div>
+      </section>
+    </main>
+
+    <!-- TAB 2: NETWORK DETAILS -->
+    <main id="tab-network" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-network">
+      <div class="page-head">
+        <h2 id="network-details-title" tabindex="-1">网络详情</h2>
+        <span id="last-updated" class="muted mono small"></span>
+      </div>
+
+      <!-- Primary Chinese Read-Only Diagnostics Card -->
+      <section id="diagnostics-panel" class="panel diag-panel">
+        <div class="panel-header">
+          <h2>AI 连不上根因诊断（只读）</h2>
+          <div class="panel-actions">
+            <span id="diag-clock-badge" class="badge badge-muted hidden"></span>
+            <span class="badge badge-info">只读检测 · 不修改外部配置</span>
+          </div>
+        </div>
+        <div id="diag-headline" class="diag-headline">正在初始化网络探活与只读代理审计…</div>
+        <div class="diag-columns">
+          <div class="diag-col">
+            <div class="diag-col-title">
+              <span>已确认故障（实测核实）</span>
+              <span id="diag-confirmed-count" class="badge badge-muted">0</span>
+            </div>
+            <div id="diag-confirmed-list"><div class="muted small">暂无已确认故障。</div></div>
+          </div>
+          <div class="diag-col">
+            <div class="diag-col-title">
+              <span>待排查线索（需人工核实）</span>
+              <span id="diag-clues-count" class="badge badge-muted">0</span>
+            </div>
+            <div id="diag-clues-list"><div class="muted small">暂无待排查线索。</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Multi-Channel Exit IP & Endpoint Probe Matrix -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>多通道出口 IP 与关键端点连通性</h2>
+          <span id="probe-time" class="muted mono small"></span>
+        </div>
+        <div id="probe-channels-grid" class="probe-channels-grid">
+          <div class="empty-cell">正在进行首次网络探活...</div>
+        </div>
+      </section>
+
+      <!-- Proxy Audit Summary Strip -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>代理层全景审计（只读）</h2>
+          <span class="muted small">比对 WinINET 系统代理、MSIX 虚拟注册表、代理内核、环境变量与 TUN</span>
+        </div>
+        <div id="proxy-audit-grid" class="audit-grid"></div>
+        <div id="mihomo-hint-bar" class="hint-bar hidden"></div>
+      </section>
+
+      <!-- Per-App Cards -->
+      <section class="section-block">
+        <div class="section-title-row">
+          <h2>监控应用与进程</h2>
+        </div>
+        <div id="app-cards" class="app-cards-grid"></div>
+      </section>
+
+      <!-- TCP Connections Table -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>进程 TCP 连接（端口 / IP，最近一次采集）</h2>
+          <div class="panel-actions">
+            <select id="conn-app-filter" class="select-input" aria-label="按应用筛选连接">
+              <option value="all">全部应用</option>
+            </select>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="conn-hide-loopback" checked />
+              隐藏 127.0.0.1 回环
+            </label>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>应用</th>
+                <th>进程 (PID)</th>
+                <th>本地地址:端口</th>
+                <th>远端 IP:端口</th>
+                <th>状态</th>
+                <th>域名 / 规则 / 出站节点</th>
+              </tr>
+            </thead>
+            <tbody id="connections-tbody">
+              <tr><td colspan="6" class="empty-cell">等待采集连接数据...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 3: TOKEN ANALYTICS -->
+    <main id="tab-tokens" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-tokens">
+      <div class="toolbar">
+        <div class="segmented" id="token-range-group">
+          <button class="seg-btn" data-range="today">今日</button>
+          <button class="seg-btn" data-range="24h">24小时</button>
+          <button class="seg-btn active" data-range="7d">7天</button>
+          <button class="seg-btn" data-range="30d">30天</button>
+          <button class="seg-btn" data-range="all">全部</button>
+        </div>
+        <div class="toolbar-right">
+          <select id="token-app-filter" class="select-input" aria-label="按来源筛选">
+            <option value="all">全部来源</option>
+            <option value="chatgpt_codex">ChatGPT / Codex</option>
+            <option value="antigravity">反重力 (Antigravity)</option>
+          </select>
+          <button id="btn-refresh-tokens" class="btn btn-outline btn-sm">增量刷新</button>
+          <button id="btn-rescan-tokens" class="btn btn-outline btn-sm" title="清空解析游标并重新扫描全部本地会话文件">全量重扫</button>
+          <button id="btn-export-csv-models" class="btn btn-outline btn-sm" title="导出 UTF-8 BOM Excel 模型汇总 CSV">导出模型 CSV</button>
+          <button id="btn-export-csv-daily" class="btn btn-outline btn-sm" title="导出 UTF-8 BOM Excel 按日趋势 CSV">导出按日 CSV</button>
+          <button id="btn-export-csv-sessions" class="btn btn-outline btn-sm" title="导出 UTF-8 BOM Excel 会话明细 CSV；文件包含会话标题原文">导出会话 CSV（含标题）</button>
+        </div>
+      </div>
+      <p class="muted small csv-note">CSV 按当前时间范围与来源筛选导出，字段与原接口一致。会话 CSV 包含会话标题原文；页面隐私模式只遮挡界面显示，不改变导出内容。</p>
+
+      <div id="token-disclaimer-bar" class="disclaimer-bar">
+        费用按公开按量单价参考估算（订阅制套餐如 ChatGPT Plus/Pro 仅供参考，不代表实际扣费）；时间口径：北京时间 (UTC+8)；支持离线查看与 Excel 导出。
+      </div>
+
+      <div id="token-kpi-grid" class="kpi-grid"></div>
+
+      <div class="charts-row">
+        <section class="panel chart-main">
+          <div class="panel-header">
+            <h2 id="token-chart-title">Token 消耗趋势 (北京时间 UTC+8)</h2>
+            <div id="chart-legend" class="chart-legend"></div>
+          </div>
+          <div id="token-trend-chart" class="chart-box"></div>
+        </section>
+
+        <section class="panel chart-side">
+          <div class="panel-header">
+            <h2>来源占比</h2>
+          </div>
+          <div id="token-share-chart" class="share-box"></div>
+          <a id="link-codex-quota" class="quota-link" href="#codex-quota-panel">查看 Codex 订阅额度</a>
+          <div id="codex-quota-reset-credits" class="muted small hidden"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>模型维度消耗与费用参考</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>模型</th>
+                <th>应用来源</th>
+                <th class="num">非缓存输入</th>
+                <th class="num">缓存读取</th>
+                <th class="num">输出</th>
+                <th class="num">推理</th>
+                <th class="num">总计 Token</th>
+                <th class="num">参考费用 (USD / CNY)</th>
+              </tr>
+            </thead>
+            <tbody id="models-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>近期会话消耗排行</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>会话标题</th>
+                <th>来源</th>
+                <th>模型</th>
+                <th class="num">轮次</th>
+                <th class="num">总 Token</th>
+                <th class="num">参考费用 (USD / CNY)</th>
+                <th>最后活跃 (UTC+8)</th>
+              </tr>
+            </thead>
+            <tbody id="sessions-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB: PROJECT TRACKER (Ongoing & Past Resume Portfolio) -->
+    <main id="tab-projects" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-projects">
+      <div class="toolbar">
+        <div class="proj-stats-strip" id="proj-kpi-strip">
+          <span class="badge badge-ok">正在执行 <strong id="proj-cnt-active">0</strong></span>
+          <span class="badge badge-info">过往项目 <strong id="proj-cnt-completed">0</strong></span>
+          <span class="badge badge-warn">⭐ 简历精选 <strong id="proj-cnt-featured">0</strong></span>
+          <span class="badge badge-muted" id="proj-badge-candidates" role="button" tabindex="0" style="cursor:pointer" title="点击进入候选收件箱一键收录">待收录候选 <strong id="proj-cnt-candidates">0</strong></span>
+        </div>
+        <div class="toolbar-right">
+          <button id="btn-proj-new" type="button" class="btn btn-primary btn-sm">+ 新建项目</button>
+          <button id="btn-proj-discover" type="button" class="btn btn-outline btn-sm" title="重新扫描 Codex/反重力工作区、Git 提交与已配置的本地目录">刷新发现</button>
+          <button id="btn-proj-toggle-roots" type="button" class="btn btn-outline btn-sm">配置扫描目录</button>
+          <select id="proj-export-scope" class="select-input" aria-label="简历导出范围">
+            <option value="featured">仅 ⭐ 简历精选</option>
+            <option value="active">仅正在执行</option>
+            <option value="completed">仅过往项目</option>
+            <option value="all">全部项目</option>
+          </select>
+          <button id="btn-proj-export-md" type="button" class="btn btn-outline btn-sm" title="下载可直接用于简历的 Markdown 素材（自动剥离本机路径与 Token 成本）">导出简历 MD</button>
+          <button id="btn-proj-export-json" type="button" class="btn btn-outline btn-sm" title="导出完整项目与里程碑 JSON 备份">备份 JSON</button>
+          <button id="btn-proj-import-json" type="button" class="btn btn-outline btn-sm" title="从 JSON 备份幂等合并导入项目">导入 JSON</button>
+          <input id="proj-import-file" type="file" accept="application/json,.json" class="hidden" />
+        </div>
+      </div>
+
+      <!-- Collapsible Local Scan Roots Config Bar -->
+      <section id="proj-roots-panel" class="panel hidden">
+        <div class="panel-header">
+          <h2>本地项目扫描根目录（只读浅层扫描，默认不扫描任何磁盘目录）</h2>
+          <button id="btn-proj-close-roots" type="button" class="btn btn-outline btn-xs">收起</button>
+        </div>
+        <p class="muted small" style="margin:0 0 10px">添加后将自动只读扫描该目录下最多 3 层的 Git 仓库或常见项目清单（跳过 node_modules / .venv 等目录），帮助找回未使用过 Codex/反重力的过往项目。</p>
+        <div id="proj-scan-roots-list" class="settings-apps-list"></div>
+        <form id="proj-add-root-form" class="inline-form">
+          <input type="text" id="proj-new-root" placeholder="例如 D:\workspace 或 ~/projects" required />
+          <button type="submit" class="btn btn-primary btn-sm">添加并扫描</button>
+        </form>
+      </section>
+
+      <!-- Filter Tabs & Search -->
+      <div class="toolbar">
+        <div class="segmented" id="proj-filter-group">
+          <button type="button" class="seg-btn active" data-pfilter="all">全部项目</button>
+          <button type="button" class="seg-btn" data-pfilter="active">正在执行</button>
+          <button type="button" class="seg-btn" data-pfilter="completed">过往项目</button>
+          <button type="button" class="seg-btn" data-pfilter="featured">⭐ 简历精选</button>
+          <button type="button" class="seg-btn" data-pfilter="candidates">候选收件箱 (<span id="proj-tab-cand-num">0</span>)</button>
+        </div>
+        <div class="toolbar-right">
+          <input type="text" id="proj-search" class="text-input proj-search-input" placeholder="搜索项目名、技术栈、角色或亮点…" />
+        </div>
+      </div>
+
+      <!-- Formal Projects Container -->
+      <div id="proj-formal-view">
+        <section id="proj-active-section" class="section-block">
+          <div class="section-title-row">
+            <h2>正在执行的项目</h2>
+            <span id="proj-active-sub" class="muted small"></span>
+          </div>
+          <div id="proj-active-grid" class="proj-cards-grid"></div>
+        </section>
+
+        <section id="proj-past-section" class="section-block">
+          <div class="section-title-row">
+            <h2>过往项目与已归档</h2>
+            <span id="proj-past-sub" class="muted small"></span>
+          </div>
+          <div id="proj-past-grid" class="proj-cards-grid"></div>
+        </section>
+      </div>
+
+      <!-- Candidates Inbox View -->
+      <section id="proj-candidates-view" class="hidden">
+        <div class="disclaimer-bar">
+          以下候选目录从本机 <strong>Codex</strong>、<strong>反重力</strong> 会话记录及你配置的本地扫描目录中只读发现（已自动过滤临时目录与用户主目录）。点「一键收录」即可加入正式项目并自动关联 Git 提交与 AI 会话；杂项目录可点「忽略」。
+        </div>
+        <div id="proj-candidates-grid" class="proj-cards-grid"></div>
+        <details id="proj-ignored-details" class="panel proj-ignored-details hidden">
+          <summary>已忽略的候选目录（<span id="proj-ignored-count">0</span>）</summary>
+          <div id="proj-ignored-list" class="settings-apps-list" style="margin-top:10px"></div>
+        </details>
+      </section>
+    </main>
+
+    <!-- TAB 4: HISTORY & ALERTS -->
+    <main id="tab-history" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-history">
+      <div class="toolbar">
+        <div class="segmented" id="history-days-group">
+          <button class="seg-btn active" data-days="7">近 7 天</button>
+          <button class="seg-btn" data-days="30">近 30 天</button>
+        </div>
+        <button id="btn-reload-history" class="btn btn-outline btn-sm">刷新历史</button>
+      </div>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>关键端点可用率与延迟统计</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>通道</th>
+                <th>端点</th>
+                <th class="num">成功率</th>
+                <th class="num">成功 / 总探活</th>
+                <th class="num">平均延迟</th>
+                <th class="num">峰值延迟</th>
+                <th>最近探测 (UTC+8)</th>
+              </tr>
+            </thead>
+            <tbody id="endpoint-stats-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>公网出口 IP 变更记录</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>时间 (UTC+8)</th>
+                <th>通道</th>
+                <th>变更前 IP / 地区</th>
+                <th>变更后 IP / 地区</th>
+                <th>城市 / ISP</th>
+                <th>风险评估</th>
+              </tr>
+            </thead>
+            <tbody id="ip-history-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>告警审计记录</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>触发时间 (UTC+8)</th>
+                <th>级别</th>
+                <th>分类</th>
+                <th>告警标题</th>
+                <th>详情</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="alert-history-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 5: SETTINGS -->
+    <main id="tab-settings" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-settings">
+      <div class="toolbar">
+        <div class="muted small">修改任意设置后将自动保存到本地配置并立即生效；密钥使用 Windows DPAPI 加密存储。</div>
+        <div class="toolbar-right">
+          <span id="save-config-msg" class="muted small mono"></span>
+          <button id="btn-save-config" class="btn btn-primary btn-sm">立即保存配置</button>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <!-- Network Mode & Domestic Relay -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2>网络模式与国内中转端点</h2>
+          </div>
+          <div class="form-stack">
+            <label class="field">
+              <span>当前网络诊断模式</span>
+              <select id="cfg-network-mode" class="select-input">
+                <option value="overseas_proxy">海外代理模式（默认：检测出口风控地区、海外 AI 端点与 MSIX 漂移）</option>
+                <option value="domestic_relay">国内直连 / 中转模式（不误报大陆 IP，仅探测中转与自定义端点）</option>
+              </select>
+            </label>
+            <div class="field">
+              <span>本机自动发现的中转 Base URL（只读，绝不读取 API Key）</span>
+              <div id="discovered-relays-box" class="muted small mono">未检测到环境变量中的自定义 Base URL</div>
+            </div>
+            <div class="field">
+              <span>自定义中转探测地址（国内中转模式下生效）</span>
+              <div id="relay-endpoints-list" class="settings-apps-list"></div>
+              <form id="add-relay-form" class="inline-form">
+                <input type="text" id="new-relay-name" placeholder="名称，如 公司内网网关" required />
+                <input type="url" id="new-relay-url" placeholder="https://api.example.com/v1/models" required />
+                <button type="submit" class="btn btn-outline btn-sm">添加端点</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- Currency, Timezone & Privacy -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2>人民币汇率、时区与隐私安全</h2>
+          </div>
+          <div class="form-stack">
+            <div class="field-row">
+              <label class="field">
+                <span>USD → CNY 参考汇率（纯离线换算）</span>
+                <input type="number" id="cfg-cny-rate" class="text-input mono" min="1" max="50" step="0.05" />
+              </label>
+              <label class="field">
+                <span>统计与导出时区</span>
+                <input type="text" id="cfg-timezone" class="text-input mono" value="Asia/Shanghai" readonly />
+              </label>
+            </div>
+            <div class="check-group">
+              <label class="checkbox-inline"><input type="checkbox" id="cfg-show-cny" /> 在费用与报表中同时显示人民币 (CNY) 参考估算</label>
+              <label class="checkbox-inline"><input type="checkbox" id="cfg-peb-scan" /> 允许读取目标进程代理环境变量（PEB 只读；如遇杀软误报可关闭）</label>
+              <label class="checkbox-inline"><input type="checkbox" id="cfg-privacy-default" /> 打开界面时默认开启截图隐私模式</label>
+            </div>
+            <div class="startup-row">
+              <div>
+                <strong>首屏模式引导</strong>
+                <div class="muted small">可随时重新在总览页显示网络模式选择向导。</div>
+              </div>
+              <button id="btn-show-onboarding" class="btn btn-outline btn-sm">重新显示引导</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Monitored Apps -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2>监控应用列表（可自定义扩展）</h2>
+          </div>
+          <div id="settings-apps-list" class="settings-apps-list"></div>
+          <form id="add-app-form" class="inline-form">
+            <input type="text" id="new-app-name" placeholder="应用名，如 Cursor" required />
+            <input type="text" id="new-app-procs" placeholder="进程名，如 Cursor.exe" required />
+            <input type="color" id="new-app-color" value="#38bdf8" title="标签颜色" />
+            <button type="submit" class="btn btn-primary btn-sm">添加应用</button>
+          </form>
+        </section>
+
+        <!-- Risk Alerts & Startup -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2>风控告警规则与开机自启</h2>
+          </div>
+          <div class="form-stack">
+            <label class="field">
+              <span>受限风控国家/地区代码（逗号分隔，仅海外代理模式生效）</span>
+              <input type="text" id="cfg-restricted-countries" class="text-input mono" />
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>单日 Token 告警阈值</span>
+                <input type="number" id="cfg-daily-tokens" class="text-input mono" min="0" step="1" inputmode="numeric" />
+              </label>
+              <label class="field">
+                <span>单日参考费用阈值 (USD)</span>
+                <input type="number" id="cfg-daily-cost" class="text-input mono" min="0" step="any" inputmode="decimal" />
+              </label>
+            </div>
+            <div class="check-group">
+              <label class="checkbox-inline"><input type="checkbox" id="cfg-tray-notify" /> 开启 Windows 托盘弹窗告警</label>
+              <label class="checkbox-inline"><input type="checkbox" id="cfg-codex-quota-tray-notify" aria-describedby="codex-quota-notify-help" /> Codex 低额度托盘提醒（默认关闭）</label>
+              <label class="checkbox-inline"><input type="checkbox" id="cfg-alert-multi" /> 多代理并存冲突提醒</label>
+              <label class="checkbox-inline"><input type="checkbox" id="cfg-alert-ip" /> 出口 IP 变更提醒</label>
+              <label class="checkbox-inline"><input type="checkbox" id="cfg-include-tt" /> 合并 TokenTracker 其他工具数据</label>
+            </div>
+            <p id="codex-quota-notify-help" class="muted small">开启托盘总开关后，Codex 每个额度窗口低于 15% 时每周期提醒一次。</p>
+            <div class="startup-row">
+              <div>
+                <strong>Windows 开机自启（仅管理自身快捷方式）</strong>
+                <div class="muted small">默认关闭；开启后会在当前用户 Startup 目录创建指向本程序的静默快捷方式。</div>
+              </div>
+              <button id="btn-toggle-startup" class="btn btn-outline btn-sm">切换自启状态</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Mihomo Controller -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2>FlClash / Mihomo 外部控制接口（可选）</h2>
+            <span id="mihomo-secret-badge" class="badge badge-muted">未配置密钥</span>
+          </div>
+          <div class="form-stack">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="cfg-mihomo-auto" /> 自动发现本机 FlClash / Clash Verge 控制器配置
+            </label>
+            <label class="field">
+              <span>手动指定 Controller URL（留空则自动发现）</span>
+              <input type="text" id="cfg-mihomo-url" class="text-input mono" placeholder="例如 http://127.0.0.1:9090" />
+            </label>
+            <label class="field">
+              <span>Controller Secret（DPAPI 加密保存，不回显明文）</span>
+              <div class="secret-row">
+                <input type="password" id="cfg-mihomo-secret" class="text-input mono" placeholder="留空表示无密钥或保持当前加密密钥" />
+                <button id="btn-clear-secret" type="button" class="btn btn-danger btn-sm hidden">清除密钥</button>
+              </div>
+            </label>
+            <p class="muted small">提示：开启代理客户端的外部控制端口后，「网络详情」的连接表可展示每条连接命中的域名、分流规则与出站节点名。</p>
+          </div>
+        </section>
+
+        <!-- About & Data Storage -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2>版本、本地数据与覆盖升级说明</h2>
+          </div>
+          <div class="form-stack">
+            <div class="info-kv"><span class="muted">当前版本</span><span id="about-version" class="mono">v1.0.0</span></div>
+            <div class="info-kv"><span class="muted">本地数据目录</span><span id="about-data-dir" class="mono small">--</span></div>
+            <div class="info-kv"><span class="muted">诊断写入策略</span><span class="badge badge-ok">严格只读（零外部写入）</span></div>
+            <p class="muted small">升级说明：打包版默认将配置与 30 天历史数据库存放在 <code>%LOCALAPPDATA%\AINetTokenMonitor</code>，后续下载新版直接覆盖程序目录即可无损保留历史记录与阈值；如需 U 盘便携模式，可在程序目录放置空文件 <code>portable.flag</code>。</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Explicit Confirmation Modal (only for self-managed startup toggle) -->
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h3 id="modal-title">确认操作</h3>
+      <p id="modal-body" class="muted"></p>
+      <div id="modal-extra"></div>
+      <div class="modal-actions">
+        <button id="modal-cancel" class="btn btn-outline">取消</button>
+        <button id="modal-confirm" class="btn btn-primary">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Project Detail & Resume Editor Modal -->
+  <div id="project-editor-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="proj-modal-title">
+      <div class="proj-modal-head">
+        <div>
+          <h3 id="proj-modal-title">编辑项目与简历素材</h3>
+          <div id="proj-modal-subtitle" class="muted small">永久保存在本地 SQLite，导出简历时自动剥离本机路径与内部备忘</div>
+        </div>
+        <button id="btn-proj-modal-close" type="button" class="btn btn-outline btn-sm">关闭</button>
+      </div>
+
+      <div class="proj-editor-layout">
+        <!-- Left: Resume Form -->
+        <form id="proj-editor-form" class="form-stack">
+          <input type="hidden" id="pe-id" />
+          <div class="field-row">
+            <label class="field">
+              <span>项目名称 *</span>
+              <input type="text" id="pe-name" class="text-input" placeholder="例如 AI Net & Token Monitor" required />
+            </label>
+            <label class="field">
+              <span>项目状态（手动修改后永久锁定）</span>
+              <select id="pe-status" class="select-input">
+                <option value="active">正在执行 (active)</option>
+                <option value="completed">过往项目 / 已完成 (completed)</option>
+                <option value="paused">暂时挂起 (paused)</option>
+              </select>
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>项目分类</span>
+              <select id="pe-category" class="select-input">
+                <option value="个人项目">个人项目</option>
+                <option value="竞赛">竞赛</option>
+                <option value="科研/大创">科研/大创</option>
+                <option value="课程设计">课程设计</option>
+                <option value="实习">实习</option>
+                <option value="开源">开源</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>担任角色</span>
+              <input type="text" id="pe-role" class="text-input" placeholder="例如 独立开发 / 核心开发 / 算法负责人" />
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>开始年月 (YYYY-MM)</span>
+              <input type="text" id="pe-start" class="text-input mono" placeholder="2026-10" />
+            </label>
+            <label class="field">
+              <span>结束年月（留空表示“至今”）</span>
+              <input type="text" id="pe-end" class="text-input mono" placeholder="留空表示至今" />
+            </label>
+          </div>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="pe-featured" /> ⭐ 标记为「简历精选」（导出简历默认优先收录）
+          </label>
+          <label class="field">
+            <span>一句话项目定位（做什么、解决什么痛点）</span>
+            <input type="text" id="pe-summary" class="text-input" placeholder="面向中国大陆开发者的 Windows 本地 AI 网络排障与 Token 费用监控工具" />
+          </label>
+          <label class="field">
+            <span class="field-label-row">
+              <span>技术栈（逗号分隔）</span>
+              <button id="btn-pe-fill-stack" type="button" class="link-btn hidden">填入自动探测技术栈</button>
+            </span>
+            <input type="text" id="pe-tech" class="text-input mono" placeholder="Python, FastAPI, SQLite, PyInstaller" />
+          </label>
+          <label class="field">
+            <span>核心职责与 STAR 简历亮点（每行一条，建议写清背景、方案与量化结果）</span>
+            <textarea id="pe-highlights" class="text-input proj-textarea" rows="5" placeholder="设计无黑框 Win32/MSIX 代理审计引擎，解决商店版 Codex 虚拟注册表漂移问题&#10;实现增量 JSONL 解析与 SQLite WAL 聚合，单次刷新耗时 <50ms"></textarea>
+          </label>
+          <label class="field">
+            <span>量化成果（每行一条，格式 <code>指标名: 数值</code>，如 <code>测试覆盖: 36/36 通过</code>）</span>
+            <textarea id="pe-metrics" class="text-input proj-textarea" rows="2" placeholder="启动耗时: <1.5s&#10;单元测试: 36/36 通过"></textarea>
+          </label>
+          <label class="field">
+            <span class="field-label-row">
+              <span>相关链接（每行一条，格式 <code>名称 | URL</code> 或直接填 URL）</span>
+              <button id="btn-pe-fill-remote" type="button" class="link-btn hidden">填入检测到的 Git 仓库链接</button>
+            </span>
+            <textarea id="pe-links" class="text-input proj-textarea mono" rows="2" placeholder="GitHub | https://github.com/yourname/repo"></textarea>
+          </label>
+          <label class="field">
+            <span>绑定本机工作区路径（每行一个目录，用于自动关联 Git 与 AI 会话；导出简历时自动剥离）</span>
+            <textarea id="pe-paths" class="text-input proj-textarea mono" rows="2" placeholder="D:\workspace\my-project 或 ~/projects/my-project"></textarea>
+          </label>
+          <label class="field">
+            <span>内部备忘（仅本机查看，导出简历不包含）</span>
+            <textarea id="pe-notes" class="text-input proj-textarea" rows="2" placeholder="面试可展开追问的技术细节、待重构点…"></textarea>
+          </label>
+
+          <div class="proj-modal-actions">
+            <button id="btn-pe-delete" type="button" class="btn btn-danger btn-sm hidden">删除项目记录</button>
+            <div class="panel-actions">
+              <button id="btn-pe-copy" type="button" class="btn btn-outline btn-sm hidden">复制简历段落</button>
+              <button type="submit" class="btn btn-primary btn-sm">保存项目</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Right: Milestones + Read-only Git & AI Evidence -->
+        <div id="proj-editor-side" class="proj-editor-side">
+          <div class="proj-side-card">
+            <div class="proj-side-head">
+              <h4>阶段进展 / 里程碑</h4>
+              <span id="pe-ms-progress" class="badge badge-muted">0 / 0</span>
+            </div>
+            <p class="muted small" style="margin:0 0 8px">随手记录阶段目标，完成后点「转为简历亮点」直接写入左侧 STAR 列表。</p>
+            <div id="pe-milestones-list" class="ms-list"></div>
+            <div id="pe-ms-add-row" class="inline-form">
+              <input type="text" id="pe-ms-input" placeholder="新增阶段进展或里程碑…" />
+              <button id="btn-pe-ms-add" type="button" class="btn btn-outline btn-sm">添加</button>
+            </div>
+            <div id="pe-ms-unsaved-hint" class="muted small hidden">请先点击「保存项目」，保存后即可添加里程碑与查看自动佐证。</div>
+          </div>
+
+          <div class="proj-side-card" id="pe-evidence-card">
+            <div class="proj-side-head">
+              <h4>本地自动佐证（只读）</h4>
+              <span id="pe-evidence-badge" class="badge badge-muted">Git / AI</span>
+            </div>
+            <div id="pe-git-box" class="proj-evidence-block"></div>
+            <div id="pe-ai-box" class="proj-evidence-block"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="/static/charts.js?v=4"></script>
+  <script src="/static/projects.js?v=12"></script>
+  <script src="/static/app.js?v=15"></script>
+</body>
+</html>
